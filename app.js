@@ -102,7 +102,7 @@ let sens = 1;
 $('sens').oninput = e => { sens = +e.target.value; };
 $('geo').oninput = e => { const g = +e.target.value; Decoder.P.sR = g ? GEO_R / g : 1e3; Decoder.P.sL = g ? GEO_L / g : 1e3; render(); };
 $('mirror').onchange = e => $('stage').classList.toggle('mirror', e.target.checked);
-$('dbg').onchange = e => $('bars').classList.toggle('on', e.target.checked);
+$('showSig').onchange = e => $('bars').classList.toggle('on', e.target.checked);
 $('facing').onchange = e => { $('mirror').checked = e.target.value === 'user'; $('mirror').onchange({ target: $('mirror') }); if (stream) startCamera(); };
 ['L','R'].forEach(h => { $('bar' + h).insertAdjacentHTML('beforeend', '<i></i><i></i><i></i><i></i><i></i>'); });
 
