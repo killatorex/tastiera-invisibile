@@ -115,6 +115,11 @@ label.set input[type=range]{width:50%}
 </details>
 </div>
 
+<script>
+// MediaPipe (WebAssembly) chiama una funzione globale dbg() per i messaggi di debug.
+// Senza questa riga Safari trova l'elemento id="dbg" e va in errore.
+function dbg(...a) { console.debug(...a); }
+</script>
 <script src="decoder.js"></script>
 <script src="app.js"></script>
 </body>
