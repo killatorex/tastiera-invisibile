@@ -105,7 +105,7 @@ label.set input[type=range]{width:50%}
   <label class="set">Peso posizione del dito (riga/colonna) <input type="range" id="geo" min="0" max="1.5" step="0.1" value="1"></label>
   <label class="set">Fotocamera <select id="facing"><option value="user">frontale</option><option value="environment">posteriore</option></select></label>
   <label class="set">Specchia video <input type="checkbox" id="mirror" checked></label>
-  <label class="set">Mostra segnali delle dita <input type="checkbox" id="dbg"></label>
+  <label class="set">Mostra segnali delle dita <input type="checkbox" id="showSig"></label>
   <p>Se i tap non partono, alza la sensibilità. Se partono da soli, abbassala e ricalibra.</p>
 </details>
 <details>
@@ -117,10 +117,10 @@ label.set input[type=range]{width:50%}
 
 <script>
 // MediaPipe (WebAssembly) chiama una funzione globale dbg() per i messaggi di debug.
-// Senza questa riga Safari trova l'elemento id="dbg" e va in errore.
+// Va definita prima di caricare MediaPipe: nessun elemento della pagina deve chiamarsi dbg.
 function dbg(...a) { console.debug(...a); }
 </script>
-<script src="decoder.js"></script>
-<script src="app.js"></script>
+<script src="decoder.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
