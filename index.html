@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tastiera invisibile</title>
+<meta name="description" content="Prototipo di tastiera invisibile: la fotocamera segue le mani sul tavolo, riconosce quale dito batte e ricostruisce le parole italiane con un dizionario.">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#141f47;--line:#26336b;--ink:#eef1ff;--mute:#9aa6d6;--acc:#f7e463;
+--f1:#6b7dff;--f2:#4fc1c6;--f3:#f7b733;--f4:#e8452c;--f0:#c9cfe8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);color:#0b1433;border-color:var(--acc);font-weight:700}
+.wrap{max-width:900px;margin:0 auto;padding:12px 14px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:28px;line-height:1.05;margin:6px 0}
+#status{color:var(--mute);font-size:14px}
+</style>
+<header><h1>Tastiera invisibile</h1><span id="status">Pronto. Avvia la fotocamera o prova la simulazione.</span></header>
+
+<style>
+#stage{position:relative;margin-top:10px;background:#050a1f;border-radius:14px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage.mirror video,#stage.mirror canvas{transform:scaleX(-1)}
+#intro{position:relative;z-index:2;text-align:center;padding:16px;max-width:440px}
+#intro p{color:var(--mute);font-size:15px;margin:8px 0 14px}
+#bars{position:absolute;left:8px;right:8px;bottom:8px;display:none;gap:10px;z-index:3}
+#bars.on{display:flex}
+.hb{flex:1;display:flex;gap:3px;align-items:flex-end;height:46px;background:#0b1433cc;border-radius:8px;padding:4px;position:relative}
+.hb i{flex:1;background:var(--f0);border-radius:2px;height:2px}
+.hb b{position:absolute;left:4px;right:4px;border-top:1px dashed var(--acc)}
+.hb span{position:absolute;top:2px;left:6px;font-size:11px;color:var(--mute)}
+</style>
+<div id="stage" class="mirror">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="overlay"></canvas>
+  <div id="intro">
+    <p>Appoggia l'iPhone davanti alle mani e inquadra entrambe dall'alto. Indici su F e J. Il pollice è lo spazio.</p>
+    <button class="main" id="start">Avvia fotocamera</button>
+  </div>
+  <div id="bars"><div class="hb" id="barL"><span>sinistra</span><b></b></div><div class="hb" id="barR"><span>destra</span><b></b></div></div>
+</div>
+
+<style>
+#out{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:96px;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+#out .cur{border-bottom:2px solid var(--acc);color:var(--acc)}
+#out .caret{display:inline-block;width:2px;height:1.1em;background:var(--ink);vertical-align:-3px;margin-left:1px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+#trail{display:flex;gap:4px;min-height:14px;margin-top:8px;flex-wrap:wrap}
+#trail i{width:12px;height:12px;border-radius:50%}
+#cands{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:44px}
+#cands button{font-size:17px}
+#cands button:first-child{border-color:var(--acc)}
+#cands .lbl{align-self:center;color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1 1 auto}
+</style>
+<div id="out"><span id="txt"></span><span class="cur" id="cur"></span><span class="caret"></span></div>
+<div id="trail" aria-label="Tap della parola corrente"></div>
+<div id="cands"></div>
+<div class="row">
+  <button id="bSpace">Spazio</button><button id="bDot">.</button><button id="bBack">⌫</button>
+  <button id="bCal">Calibra</button><button id="bCopy">Copia</button><button id="bClear">Pulisci</button>
+</div>
+
+<style>
+#kb{margin-top:14px;display:grid;gap:5px}
+#kb div{display:flex;gap:5px;justify-content:center}
+#kb span{flex:0 1 46px;height:40px;border-radius:7px;display:grid;place-items:center;font-weight:700;color:#0b1433;font-size:15px;text-transform:uppercase;transition:transform .12s,filter .12s;opacity:.85}
+#kb span.hit{transform:translateY(3px);filter:brightness(1.35);opacity:1;box-shadow:0 0 0 2px var(--ink)}
+#kb div:nth-child(2){padding-left:18px}#kb div:nth-child(3){padding-left:44px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+</style>
+<div id="kb"></div>
+<div class="legend"><span><i style="background:var(--f1)"></i>indice</span><span><i style="background:var(--f2)"></i>medio</span><span><i style="background:var(--f3)"></i>anulare</span><span><i style="background:var(--f4)"></i>mignolo</span><span><i style="background:var(--f0)"></i>pollice = spazio</span></div>
+
+<style>
+details{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details p{color:var(--mute);font-size:15px;margin:4px 0 10px}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+label.set input[type=range]{width:50%}
+#sim{width:100%;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#0b1433;padding:0 12px;margin-bottom:12px}
+</style>
+<details id="simBox">
+  <summary>Prova senza fotocamera</summary>
+  <p>Scrivi qui con la tastiera del telefono. La pagina tiene solo il dito che premerebbe ogni lettera, e ricostruisce la parola come farebbe con le mani.</p>
+  <input id="sim" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="es. domani sopralluogo in capannone">
+</details>
+<details>
+  <summary>Impostazioni</summary>
+  <label class="set">Sensibilità tap <input type="range" id="sens" min="0.5" max="2" step="0.05" value="1"></label>
+  <label class="set">Peso posizione del dito (riga/colonna) <input type="range" id="geo" min="0" max="1.5" step="0.1" value="1"></label>
+  <label class="set">Fotocamera <select id="facing"><option value="user">frontale</option><option value="environment">posteriore</option></select></label>
+  <label class="set">Specchia video <input type="checkbox" id="mirror" checked></label>
+  <label class="set">Mostra segnali delle dita <input type="checkbox" id="dbg"></label>
+  <p>Se i tap non partono, alza la sensibilità. Se partono da soli, abbassala e ricalibra.</p>
+</details>
+<details>
+  <summary>Come funziona</summary>
+  <p>MediaPipe trova 21 punti per mano a ogni fotogramma. Un tap è uno scatto rapido di un polpastrello rispetto alle altre dita. Ogni dito copre i suoi tasti, come nella dattilografia. La posizione del dito prima del tap suggerisce riga e colonna. Un dizionario di 30.000 parole italiane, pesate per frequenza, sceglie la parola più probabile. Gli accenti si mettono da soli (perche → perché).</p>
+  <p>Limite: una sola fotocamera non misura la profondità. Il dito giusto pesa molto più della riga.</p>
+</details>
+</div>
+
+<script src="decoder.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
